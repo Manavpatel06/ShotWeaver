@@ -1,0 +1,28 @@
+{
+  "name": "shotweaver",
+  "version": "0.2.0",
+  "private": true,
+  "description": "JSON-native, batchable, controllable FIBO workflow with persistent storage, caching, and logging",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "node server.js",
+    "batch": "node scripts/batch_render.js examples/shotlist.csv",
+    "test": "jest --detectOpenHandles",
+    "test:watch": "jest --watch",
+    "lint": "eslint . --ext .js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.1.5",
+    "winston": "^3.11.0",
+    "sqlite3": "^5.1.6",
+    "joi": "^17.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.3",
+    "eslint": "^8.55.0"
+  }
+}

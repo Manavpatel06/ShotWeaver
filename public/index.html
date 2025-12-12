@@ -1,0 +1,1381 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>ShotWeaver</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #333;
+    }
+    .logo { font-size: 24px; font-weight: 600; }
+    .header-actions { display: flex; gap: 12px; align-items: center; }
+    .dark-toggle { padding: 8px 12px; border: 1px solid #444; border-radius: 6px; background: #1a1a1a; cursor: pointer; color: #e0e0e0; }
+    .dark-toggle:hover { background: #2a2a2a; }
+
+    .tabs {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid #333;
+    }
+    .tab-btn {
+      padding: 12px 0;
+      border: none;
+      background: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s;
+    }
+    .tab-btn:hover { color: #e0e0e0; }
+    .tab-btn.active { color: #fff; border-bottom-color: #fff; }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      max-width: 1600px;
+    }
+    @media (max-width: 1200px) {
+      .content { grid-template-columns: 1fr; }
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .section-title {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      margin-top: 24px;
+    }
+    .section-title:first-of-type { margin-top: 0; }
+
+    textarea {
+      width: 100%;
+      min-height: 280px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 12px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: #555; }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 12px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    input:focus, select:focus { outline: none; border-color: #555; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 8px 16px;
+      border: 1px solid #444;
+      border-radius: 6px;
+      background: #1a1a1a;
+      color: #e0e0e0;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    button:hover { background: #2a2a2a; border-color: #555; }
+    button.primary {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+    }
+    button.primary:hover { background: #e0e0e0; }
+
+    .canvas-area {
+      aspect-ratio: 1;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .canvas-area img { width: 100%; height: 100%; object-fit: cover; }
+    .canvas-placeholder {
+      color: #666;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .inspector {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .inspector-title {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .inspector-content {
+      color: #aaa;
+      font-family: 'Monaco', 'Menlo', monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 200px;
+      overflow: auto;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .image-card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .image-card:hover { border-color: #555; }
+    .image-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+    }
+    .image-card-meta {
+      padding: 8px;
+      font-size: 11px;
+      color: #888;
+    }
+    .image-card-title {
+      font-weight: 500;
+      color: #e0e0e0;
+      margin-bottom: 4px;
+    }
+
+    .status { margin-top: 8px; font-size: 12px; }
+    .status.error { color: #ff6b6b; }
+    .status.success { color: #51cf66; }
+    .status.loading { color: #888; }
+
+    .upload-area {
+      border: 2px dashed #444;
+      border-radius: 6px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #1a1a1a;
+    }
+    .upload-area:hover { border-color: #666; background: #252525; }
+    .upload-area.drag-over { border-color: #fff; background: #2a2a2a; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .history-item {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: 60px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+    }
+    .history-item:hover { border-color: #555; }
+    .history-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; }
+    .history-item-meta { font-size: 12px; color: #aaa; }
+    .history-item-meta-title { color: #e0e0e0; font-weight: 500; margin-bottom: 2px; }
+
+    input[type="file"] { display: none; }
+    .right-section { display: flex; flex-direction: column; gap: 16px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">☐ ShotWeaver</div>
+    <div class="header-actions">
+      <span style="font-size: 12px; color: #666;">Generate</span>
+      <button class="dark-toggle" onclick="toggleDarkMode()">🌙</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('generate')">⚙ Generate</button>
+    <button class="tab-btn" onclick="showTab('storyboard')">🎬 Storyboard</button>
+    <button class="tab-btn" onclick="showTab('batch')">📦 Batch</button>
+    <button class="tab-btn" onclick="showTab('export')">📤 Export</button>
+    <button class="tab-btn" onclick="showTab('hdr')">🎆 HDR</button>
+    <button class="tab-btn" onclick="showTab('history')">⏱ History</button>
+  </div>
+
+  <!-- GENERATE TAB -->
+  <div id="tab-generate" class="panel active">
+    <div class="content">
+      <div>
+        <div class="section-title">TEXT BRIEF</div>
+        <input type="text" id="intent" placeholder="Describe your visual intent"/>
+        <button class="primary" onclick="toJSON()">Generate SceneSpec</button>
+
+        <div class="section-title">PROFESSIONAL CONTROLS</div>
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">📷 Camera Angle</label>
+        <select id="angle">
+          <option>eye-level</option>
+          <option selected>top-down</option>
+          <option>low-angle</option>
+          <option>45-degrees</option>
+        </select>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">🔍 Focal Length</label>
+        <select id="focal">
+          <option>35mm</option>
+          <option>50mm</option>
+          <option selected>85mm</option>
+          <option>105mm</option>
+        </select>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">💡 Lighting</label>
+        <select id="lighting">
+          <option selected>natural</option>
+          <option>studio</option>
+          <option>golden-hour</option>
+          <option>moody</option>
+        </select>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">🎨 Color Palette</label>
+        <select id="palette">
+          <option selected>neutral</option>
+          <option>vibrant</option>
+          <option>pastel</option>
+          <option>monochrome</option>
+        </select>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">🌱 Seed</label>
+        <input type="number" id="seed" placeholder="0-2147483647" min="0" max="2147483647"/>
+
+        <div class="controls" style="margin-top: 20px;">
+          <button class="primary" onclick="renderImage()">🎬 Render Image</button>
+        </div>
+        <div id="status" class="status"></div>
+      </div>
+
+      <div class="right-section">
+        <div class="canvas-area">
+          <div id="canvas-content" class="canvas-placeholder">No image generated yet</div>
+        </div>
+        <div class="inspector">
+          <div class="inspector-title">SCENESPEC INSPECTOR</div>
+          <div id="inspector-content" class="inspector-content">// Generate a SceneSpec to inspect</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORYBOARD TAB -->
+  <div id="tab-storyboard" class="panel">
+    <div class="content">
+      <div>
+        <div class="section-title">STORYBOARD BRIEF</div>
+        <input type="text" id="sb-intent" placeholder="e.g., Product campaign: hero shot, detail, lifestyle"/>
+        <button class="primary" onclick="generateStoryboardBase()">Generate Base SceneSpec</button>
+
+        <div class="section-title">SCENES</div>
+        <div id="scenes-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        
+        <div class="controls" style="margin-top: 20px;">
+          <button onclick="addScene()">➕ Add Scene</button>
+          <button class="primary" onclick="renderStoryboard()">🎬 Render Storyboard</button>
+        </div>
+        <div id="sb-status" class="status"></div>
+      </div>
+
+      <div class="right-section">
+        <div style="color: #888; font-size: 13px;">Storyboard Results</div>
+        <div id="sb-grid" class="image-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BATCH TAB -->
+  <div id="tab-batch" class="panel">
+    <div class="content">
+      <div>
+        <div class="section-title">UPLOAD CSV OR PASTE PROMPTS</div>
+        <div class="upload-area" id="upload-area" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+          <div style="font-size: 32px; margin-bottom: 8px;">📤</div>
+          <div>Drop your CSV file here or click to browse</div>
+          <input type="file" id="batch-file" accept=".csv" onchange="loadBatchFile()"/>
+        </div>
+
+        <div class="section-title" style="margin-top: 20px;">OR PASTE PROMPTS (one per line)</div>
+        <textarea id="batch-text-input" placeholder="Enter prompts here, one per line..." style="width: 100%; height: 120px; padding: 10px; background: #1a1a1a; color: #fff; border: 1px solid #444; border-radius: 4px; font-family: monospace; font-size: 13px; resize: vertical;"></textarea>
+        <button class="primary" onclick="loadBatchFromText()" style="margin-top: 8px; width: 100%;">📋 Load from Text</button>
+
+        <div class="section-title" style="margin-top: 20px;">BATCH SETTINGS</div>
+        <label class="section-title" style="margin-bottom: 8px;">Camera Angle</label>
+        <select id="batch-angle">
+          <option selected>top-down</option>
+          <option>eye-level</option>
+          <option>low-angle</option>
+          <option>45-degrees</option>
+        </select>
+
+        <label class="section-title" style="margin-bottom: 8px;">Focal Length</label>
+        <select id="batch-focal">
+          <option selected>85mm</option>
+          <option>35mm</option>
+          <option>50mm</option>
+          <option>105mm</option>
+        </select>
+
+        <div class="controls" style="margin-top: 20px;">
+          <button class="primary" onclick="runBatch()">🚀 Run Batch</button>
+        </div>
+        <div id="batch-status" class="status"></div>
+      </div>
+
+      <div class="right-section">
+        <div style="color: #888; font-size: 13px;">Batch Results</div>
+        <div id="batch-grid" class="image-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="panel">
+    <div class="content">
+      <div>
+        <div class="section-title">RENDER HISTORY</div>
+        <div class="controls">
+          <button onclick="loadHistory()">↻ Refresh</button>
+          <button onclick="clearAllHistory()">Clear All</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+
+      <div class="right-section">
+        <div class="canvas-area">
+          <div id="history-canvas" class="canvas-placeholder">Select a render to preview</div>
+        </div>
+        <div class="inspector">
+          <div class="inspector-title">SELECTED RENDER</div>
+          <div id="history-inspector" class="inspector-content">Click a render to view details</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+
+  <!-- EXPORT TAB (Priority 3: Design Tool Integration) -->
+  <div id="tab-export" class="panel">
+    <div class="content">
+      <div>
+        <div class="section-title">EXPORT RENDERS</div>
+        <p style="font-size: 12px; color: #888; margin-bottom: 12px;">Export your renders to professional tools</p>
+        
+        <div class="controls">
+          <button onclick="exportToFigma()">📐 Export to Figma</button>
+          <button onclick="exportStandard()">📋 Export as JSON</button>
+          <button onclick="exportTimeline()">🎬 Export as Timeline</button>
+          <button onclick="downloadLUT()">🎨 Download ACES LUT</button>
+        </div>
+
+        <div class="section-title">EXPORT STATUS</div>
+        <div id="export-status" class="status"></div>
+        
+        <div class="section-title">RECENT EXPORTS</div>
+        <div id="export-list" style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+          <div style="color: #666;">No exports yet</div>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div style="color: #888; font-size: 13px;">Export Preview</div>
+        <div id="export-preview" class="inspector" style="height: 500px; overflow-y: auto;">
+          <div class="inspector-title">SELECT EXPORT TYPE</div>
+          <div style="color: #666; font-size: 12px;">Choose an export format to preview</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HDR TAB (Priority 1: HDR/16-bit Support) -->
+  <div id="tab-hdr" class="panel">
+    <div class="content">
+      <div>
+        <div class="section-title">HDR GENERATION & GRADING</div>
+        <input type="text" id="hdr-intent" placeholder="Describe your image for HDR generation"/>
+        <button class="primary" onclick="generateHDR()" style="margin-top: 8px;">🎆 Generate HDR Image</button>
+
+        <div class="section-title">HDR COLOR GRADING</div>
+        <label class="section-title" style="margin-top: 8px; margin-bottom: 8px;">Exposure (EV Stops) <span id="hdr-exposure-val" style="float:right; color:#aaa;">0.0</span></label>
+        <input type="range" id="hdr-exposure" min="-2" max="2" step="0.1" value="0" style="width: 100%;"/>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">Contrast <span id="hdr-contrast-val" style="float:right; color:#aaa;">1.0</span></label>
+        <input type="range" id="hdr-contrast" min="0.5" max="2" step="0.1" value="1" style="width: 100%;"/>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">Saturation <span id="hdr-saturation-val" style="float:right; color:#aaa;">1.0</span></label>
+        <input type="range" id="hdr-saturation" min="0.5" max="2" step="0.1" value="1" style="width: 100%;"/>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">Highlights <span id="hdr-highlights-val" style="float:right; color:#aaa;">0.0</span></label>
+        <input type="range" id="hdr-highlights" min="-1" max="1" step="0.1" value="0" style="width: 100%;"/>
+
+        <label class="section-title" style="margin-top: 12px; margin-bottom: 8px;">Shadows <span id="hdr-shadows-val" style="float:right; color:#aaa;">0.0</span></label>
+        <input type="range" id="hdr-shadows" min="-1" max="1" step="0.1" value="0" style="width: 100%;"/>
+
+        <div class="controls" style="margin-top: 20px;">
+          <button onclick="previewHDRGrading()">👁 Preview Grading</button>
+          <button class="primary" onclick="applyHDRGrading()">✓ Apply Grading</button>
+        </div>
+        <div id="hdr-status" class="status"></div>
+      </div>
+
+      <div class="right-section">
+        <div style="color: #888; font-size: 13px;">HDR Preview</div>
+        <div class="canvas-area">
+          <div id="hdr-canvas" class="canvas-placeholder">Generated HDR image preview</div>
+        </div>
+        <div class="inspector">
+          <div class="inspector-title">HDR METADATA</div>
+          <div id="hdr-metadata" class="inspector-content">No image generated</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // HDR Slider listeners
+    ['exposure', 'contrast', 'saturation', 'highlights', 'shadows'].forEach(param => {
+      const elem = document.getElementById(`hdr-${param}`);
+      if (elem) {
+        elem.addEventListener('input', (e) => {
+          document.getElementById(`hdr-${param}-val`).textContent = e.target.value;
+        });
+      }
+    });
+    // THEME
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      localStorage.setItem('dark-mode', document.body.classList.contains('dark-mode'));
+    }
+
+    // UTILITY: Deep merge objects
+    function deepMerge(target, source) {
+      if (!source || typeof source !== 'object') return target;
+      const out = JSON.parse(JSON.stringify(target || {}));
+      for (const [k, v] of Object.entries(source)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          out[k] = deepMerge(out[k] || {}, v);
+        } else {
+          out[k] = v;
+        }
+      }
+      return out;
+    }
+
+    // TABS
+    function showTab(tabName) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // GENERATE TAB
+    async function toJSON() {
+      const intent = document.getElementById('intent').value;
+      if (!intent) return alert('Enter intent');
+      document.getElementById('status').textContent = 'Generating...';
+      document.getElementById('status').className = 'status loading';
+      try {
+        const res = await fetch('/brief', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt: intent })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        const scenespec = data.result?.structured_prompt || '{}';
+        let sceneObj = JSON.parse(scenespec);
+        
+        // Apply current controls to preview
+        const angle = document.getElementById('angle').value;
+        const focal = document.getElementById('focal').value;
+        const lighting = document.getElementById('lighting').value;
+        const palette = document.getElementById('palette').value;
+        
+        sceneObj = deepMerge(sceneObj, {
+          photographic_characteristics: {
+            camera_angle: angle,
+            lens_focal_length: focal
+          },
+          lighting: {
+            conditions: lighting
+          },
+          aesthetics: {
+            color_scheme: palette
+          }
+        });
+        
+        document.getElementById('inspector-content').textContent = JSON.stringify(sceneObj, null, 2);
+        document.getElementById('status').textContent = '✓ SceneSpec generated + controls applied';
+        document.getElementById('status').className = 'status success';
+      } catch (e) {
+        document.getElementById('status').textContent = '✗ ' + String(e);
+        document.getElementById('status').className = 'status error';
+      }
+    }
+
+    async function renderImage() {
+      const intent = document.getElementById('intent').value;
+      if (!intent) return alert('Enter intent first');
+      
+      document.getElementById('status').textContent = 'Rendering...';
+      document.getElementById('status').className = 'status loading';
+      
+      try {
+        const briefRes = await fetch('/brief', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt: intent })
+        });
+        const briefData = await briefRes.json();
+        if (!briefRes.ok) throw new Error(briefData.error);
+        
+        const spStr = briefData?.result?.structured_prompt || '{}';
+        let spObj = JSON.parse(spStr);
+        
+        // Apply controls to structured prompt
+        const angle = document.getElementById('angle').value;
+        const focal = document.getElementById('focal').value;
+        const lighting = document.getElementById('lighting').value;
+        const palette = document.getElementById('palette').value;
+        
+        // Merge controls into structured prompt
+        spObj = deepMerge(spObj, {
+          photographic_characteristics: {
+            camera_angle: angle,
+            lens_focal_length: focal
+          },
+          lighting: {
+            conditions: lighting
+          },
+          aesthetics: {
+            color_scheme: palette
+          }
+        });
+        
+        const seed = document.getElementById('seed').value || briefData?.result?.seed || Math.floor(Math.random() * 999999);
+        
+        const locks = {
+          camera_angle: angle,
+          lens_focal_length: focal
+        };
+
+        // Update inspector with merged spec
+        document.getElementById('inspector-content').textContent = JSON.stringify(spObj, null, 2);
+
+        const genRes = await fetch('/generate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ structured_prompt: spObj, seed: parseInt(seed), locks, applyPolicy: true })
+        });
+        const genData = await genRes.json();
+        if (!genRes.ok) throw new Error(genData.error);
+
+        const result = genData.result || genData;
+        if (result.image_url) {
+          const canvas = document.getElementById('canvas-content');
+          canvas.innerHTML = `<img src="${result.image_url}" alt="Generated"/>`;
+        }
+        document.getElementById('status').textContent = `✓ Rendered (Seed: ${result.seed})`;
+        document.getElementById('status').className = 'status success';
+      } catch (e) {
+        document.getElementById('status').textContent = '✗ ' + String(e);
+        document.getElementById('status').className = 'status error';
+      }
+    }
+
+    // BATCH
+    let batchData = [];
+
+    function loadBatchFile() {
+      const file = document.getElementById('batch-file').files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => processBatchCSV(e.target.result);
+      reader.readAsText(file);
+    }
+
+    function loadBatchFromText() {
+      const textInput = document.getElementById('batch-text-input').value;
+      if (!textInput.trim()) return alert('Enter at least one prompt');
+      const lines = textInput.split('\n').filter(line => line.trim());
+      // Create CSV with auto-generated SKU and prompts
+      const csv = ['sku,prompt', ...lines.map((line, idx) => `SKU-${idx + 1},"${line.trim().replace(/"/g, '""')}"`)].join('\n');
+      processBatchCSV(csv);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('upload-area').classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      document.getElementById('upload-area').classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('upload-area').classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => processBatchCSV(ev.target.result);
+        reader.readAsText(file);
+      }
+    }
+
+    async function runBatch() {
+      const file = document.getElementById('batch-file').files[0];
+      if (!file) return alert('Select a CSV file');
+      const reader = new FileReader();
+      reader.onload = (e) => processBatchCSV(e.target.result);
+      reader.readAsText(file);
+    }
+
+    // STORYBOARD
+    let storyboardBase = null;
+    let storyboardScenes = [];
+
+    async function generateStoryboardBase() {
+      const intent = document.getElementById('sb-intent').value;
+      if (!intent) return alert('Enter a storyboard brief');
+      
+      document.getElementById('sb-status').textContent = 'Generating base SceneSpec...';
+      document.getElementById('sb-status').className = 'status loading';
+      
+      try {
+        const res = await fetch('/brief', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt: intent })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        
+        storyboardBase = data.result?.structured_prompt ? JSON.parse(data.result.structured_prompt) : {};
+        
+        // Initialize with 3 default scenes if none exist
+        if (storyboardScenes.length === 0) {
+          storyboardScenes = [
+            { id: Date.now(), name: 'Scene A - Hero', prompt: '', angle: 'top-down', focal: '85mm', lighting: 'studio', palette: 'neutral' },
+            { id: Date.now() + 1, name: 'Scene B - Detail', prompt: '', angle: 'eye-level', focal: '50mm', lighting: 'natural', palette: 'vibrant' },
+            { id: Date.now() + 2, name: 'Scene C - Lifestyle', prompt: '', angle: '45-degrees', focal: '35mm', lighting: 'golden-hour', palette: 'warm' }
+          ];
+        }
+        
+        renderScenesUI();
+        document.getElementById('sb-status').textContent = '✓ Base SceneSpec generated';
+        document.getElementById('sb-status').className = 'status success';
+      } catch (e) {
+        document.getElementById('sb-status').textContent = '✗ ' + String(e);
+        document.getElementById('sb-status').className = 'status error';
+      }
+    }
+
+    function renderScenesUI() {
+      const container = document.getElementById('scenes-container');
+      container.innerHTML = storyboardScenes.map((scene, idx) => `
+        <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>${scene.name}</strong>
+            <button onclick="removeScene(${scene.id})" style="padding: 4px 8px; font-size: 12px;">✕</button>
+          </div>
+          <input type="text" placeholder="Scene prompt" value="${scene.prompt}" onchange="updateScene(${scene.id}, 'prompt', this.value)" style="width: 100%; margin-bottom: 8px;"/>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <select onchange="updateScene(${scene.id}, 'angle', this.value)" style="width: 100%;">
+              <option ${scene.angle === 'top-down' ? 'selected' : ''}>top-down</option>
+              <option ${scene.angle === 'eye-level' ? 'selected' : ''}>eye-level</option>
+              <option ${scene.angle === 'low-angle' ? 'selected' : ''}>low-angle</option>
+              <option ${scene.angle === '45-degrees' ? 'selected' : ''}>45-degrees</option>
+            </select>
+            <select onchange="updateScene(${scene.id}, 'focal', this.value)" style="width: 100%;">
+              <option ${scene.focal === '35mm' ? 'selected' : ''}>35mm</option>
+              <option ${scene.focal === '50mm' ? 'selected' : ''}>50mm</option>
+              <option ${scene.focal === '85mm' ? 'selected' : ''}>85mm</option>
+              <option ${scene.focal === '105mm' ? 'selected' : ''}>105mm</option>
+            </select>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+            <select onchange="updateScene(${scene.id}, 'lighting', this.value)" style="width: 100%;">
+              <option ${scene.lighting === 'natural' ? 'selected' : ''}>natural</option>
+              <option ${scene.lighting === 'studio' ? 'selected' : ''}>studio</option>
+              <option ${scene.lighting === 'golden-hour' ? 'selected' : ''}>golden-hour</option>
+              <option ${scene.lighting === 'moody' ? 'selected' : ''}>moody</option>
+            </select>
+            <select onchange="updateScene(${scene.id}, 'palette', this.value)" style="width: 100%;">
+              <option ${scene.palette === 'neutral' ? 'selected' : ''}>neutral</option>
+              <option ${scene.palette === 'vibrant' ? 'selected' : ''}>vibrant</option>
+              <option ${scene.palette === 'pastel' ? 'selected' : ''}>pastel</option>
+              <option ${scene.palette === 'warm' ? 'selected' : ''}>warm</option>
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addScene() {
+      const sceneNum = storyboardScenes.length + 1;
+      storyboardScenes.push({
+        id: Date.now(),
+        name: `Scene ${String.fromCharCode(64 + sceneNum)} - Custom`,
+        prompt: '',
+        angle: 'eye-level',
+        focal: '85mm',
+        lighting: 'natural',
+        palette: 'neutral'
+      });
+      renderScenesUI();
+    }
+
+    function removeScene(id) {
+      storyboardScenes = storyboardScenes.filter(s => s.id !== id);
+      renderScenesUI();
+    }
+
+    function updateScene(id, field, value) {
+      const scene = storyboardScenes.find(s => s.id === id);
+      if (scene) scene[field] = value;
+    }
+
+    async function renderStoryboard() {
+      if (!storyboardBase) return alert('Generate base SceneSpec first');
+      if (storyboardScenes.length === 0) return alert('Add at least one scene');
+      
+      document.getElementById('sb-status').textContent = 'Rendering storyboard...';
+      document.getElementById('sb-status').className = 'status loading';
+      document.getElementById('sb-grid').innerHTML = '';
+      
+      let completed = 0;
+      const total = storyboardScenes.filter(s => s.prompt.trim()).length;
+      
+      for (let i = 0; i < storyboardScenes.length; i++) {
+        const scene = storyboardScenes[i];
+        if (!scene.prompt.trim()) continue;
+        
+        try {
+          // Start with the base storyboard brief (maintains campaign consistency)
+          let sceneSpec = JSON.parse(JSON.stringify(storyboardBase));
+          
+          // Enhance with scene-specific prompt context
+          if (sceneSpec.description) {
+            sceneSpec.description = `${sceneSpec.description}. ${scene.prompt}`;
+          } else {
+            sceneSpec.description = scene.prompt;
+          }
+          
+          // Apply scene controls (overrides base for this scene only)
+          sceneSpec = deepMerge(sceneSpec, {
+            photographic_characteristics: {
+              camera_angle: scene.angle,
+              lens_focal_length: scene.focal
+            },
+            lighting: {
+              conditions: scene.lighting
+            },
+            aesthetics: {
+              color_scheme: scene.palette
+            }
+          });
+          
+          const seed = 5000 + i;
+          
+          // Generate image with merged spec
+          const genRes = await fetch('/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              structured_prompt: sceneSpec,
+              seed,
+              locks: { camera_angle: scene.angle, lens_focal_length: scene.focal },
+              applyPolicy: true
+            })
+          });
+          const genData = await genRes.json();
+          if (!genRes.ok) throw new Error(genData.error);
+          
+          const result = genData.result || genData;
+          
+          // Display result
+          const card = document.createElement('div');
+          card.className = 'image-card';
+          card.innerHTML = `
+            ${result.image_url ? `<img src="${result.image_url}" alt="${scene.name}"/>` : '<div style="aspect-ratio:1; background:#2a2a2a; display:flex; align-items:center; justify-content:center;">No image</div>'}
+            <div class="image-card-meta">
+              <div class="image-card-title">${scene.name}</div>
+              <div>${scene.prompt.substring(0, 40)}...</div>
+              <div style="margin-top: 4px; font-size: 10px;">🌱 ${result.seed}</div>
+            </div>
+          `;
+          document.getElementById('sb-grid').appendChild(card);
+          completed++;
+          
+          document.getElementById('sb-status').textContent = `Rendering ${completed}/${total}...`;
+        } catch (e) {
+          const card = document.createElement('div');
+          card.className = 'image-card';
+          card.innerHTML = `
+            <div style="aspect-ratio:1; background:#2a2a2a; display:flex; align-items:center; justify-content:center; color:#b00;">Error</div>
+            <div class="image-card-meta">
+              <div class="image-card-title">${scene.name}</div>
+              <div style="color:#b00; font-size:10px;">${String(e).substring(0, 30)}</div>
+            </div>
+          `;
+          document.getElementById('sb-grid').appendChild(card);
+        }
+      }
+      
+      document.getElementById('sb-status').textContent = `✓ Storyboard complete: ${completed}/${total} scenes`;
+      document.getElementById('sb-status').className = 'status success';
+    }
+
+    async function processBatchCSV(csvText) {
+      const lines = csvText.trim().split('\n');
+      const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+      const skuIdx = header.indexOf('sku');
+      const promptIdx = header.indexOf('prompt');
+
+      if (skuIdx === -1 || promptIdx === -1) {
+        document.getElementById('batch-status').textContent = 'CSV must have "sku" and "prompt" columns';
+        document.getElementById('batch-status').className = 'status error';
+        return;
+      }
+
+      const grid = document.getElementById('batch-grid');
+      grid.innerHTML = '';
+      let completed = 0;
+      const angle = document.getElementById('batch-angle').value;
+      const focal = document.getElementById('batch-focal').value;
+
+      for (let i = 1; i < lines.length; i++) {
+        const parts = lines[i].split(/,(.+)/);
+        const sku = parts[0].trim();
+        let prompt = (parts[1] || '').trim().replace(/^"/, '').replace(/"$/, '');
+        if (!prompt) continue;
+
+        document.getElementById('batch-status').textContent = `Processing ${i}/${lines.length - 1}...`;
+        document.getElementById('batch-status').className = 'status loading';
+
+        try {
+          const briefRes = await fetch('/brief', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ prompt })
+          });
+          const briefData = await briefRes.json();
+          if (!briefRes.ok) throw new Error(briefData.error);
+
+          const spStr = briefData?.result?.structured_prompt || '{}';
+          const spObj = JSON.parse(spStr);
+          const seed = briefData?.result?.seed || 8000 + i;
+
+          const genRes = await fetch('/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ structured_prompt: spObj, seed, locks: { camera_angle: angle, lens_focal_length: focal }, applyPolicy: true })
+          });
+          const genData = await genRes.json();
+          if (!genRes.ok) throw new Error(genData.error);
+
+          const result = genData.result || genData;
+          const card = document.createElement('div');
+          card.className = 'image-card';
+          card.innerHTML = `
+            ${result.image_url ? `<img src="${result.image_url}" alt="${sku}"/>` : '<div style="aspect-ratio:1; background:#2a2a2a; display:flex; align-items:center; justify-content:center;">No image</div>'}
+            <div class="image-card-meta">
+              <div class="image-card-title">${sku}</div>
+              <div>🌱 ${result.seed}</div>
+            </div>
+          `;
+          grid.appendChild(card);
+          completed++;
+        } catch (e) {
+          const card = document.createElement('div');
+          card.className = 'image-card';
+          card.innerHTML = `
+            <div style="aspect-ratio:1; background:#2a2a2a; display:flex; align-items:center; justify-content:center; color:#b00;">Error</div>
+            <div class="image-card-meta">
+              <div class="image-card-title">${sku}</div>
+              <div style="color:#b00; font-size:10px;">${String(e).substring(0, 30)}</div>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+      }
+
+      document.getElementById('batch-status').textContent = `✓ Completed ${completed} renders`;
+      document.getElementById('batch-status').className = 'status success';
+    }
+
+    // HISTORY
+    async function loadHistory() {
+      document.getElementById('status').textContent = 'Loading history...';
+      document.getElementById('status').className = 'status loading';
+      try {
+        const res = await fetch('/history?limit=50');
+        const data = await res.json();
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
+
+        if (!data.items || !data.items.length) {
+          list.innerHTML = '<em style="color: #666;">No renders yet</em>';
+          return;
+        }
+
+        data.items.forEach(item => {
+          const histItem = document.createElement('div');
+          histItem.className = 'history-item';
+          histItem.innerHTML = `
+            ${item.image_url ? `<img src="${item.image_url}"/>` : '<div style="width:60px; height:60px; background:#2a2a2a;"></div>'}
+            <div class="history-item-meta">
+              <div class="history-item-meta-title">${item.sku || 'Untitled'}</div>
+              <div>${new Date(item.created_at).toLocaleDateString()}</div>
+              <div>Seed: ${item.seed}</div>
+            </div>
+          `;
+          histItem.onclick = () => {
+            document.getElementById('history-canvas').innerHTML = item.image_url ? `<img src="${item.image_url}" alt=""/>` : '<div class="canvas-placeholder">No image</div>';
+            document.getElementById('history-inspector').textContent = item.structured_prompt || 'No data';
+          };
+          list.appendChild(histItem);
+        });
+
+        document.getElementById('status').textContent = `✓ Loaded ${data.items.length} renders`;
+        document.getElementById('status').className = 'status success';
+      } catch (e) {
+        document.getElementById('status').textContent = '✗ Failed to load history';
+        document.getElementById('status').className = 'status error';
+      }
+    }
+
+    async function clearAllHistory() {
+      if (!confirm('Clear all history?')) return;
+      try {
+        await fetch('/history', { method: 'DELETE' });
+        document.getElementById('history-list').innerHTML = '';
+        document.getElementById('status').textContent = '✓ History cleared';
+        document.getElementById('status').className = 'status success';
+      } catch (e) {
+        document.getElementById('status').textContent = '✗ Failed to clear';
+        document.getElementById('status').className = 'status error';
+      }
+    }
+
+    // Init - Add event listeners for real-time control updates
+    document.getElementById('upload-area').onclick = () => document.getElementById('batch-file').click();
+    
+    // Add change listeners to controls
+    ['angle', 'focal', 'lighting', 'palette'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', () => {
+          const inspector = document.getElementById('inspector-content');
+          if (inspector.textContent && inspector.textContent !== '// Generate a SceneSpec to inspect') {
+            // Update inspector with current control values
+            try {
+              let spec = JSON.parse(inspector.textContent);
+              spec = deepMerge(spec, {
+                photographic_characteristics: {
+                  camera_angle: document.getElementById('angle').value,
+                  lens_focal_length: document.getElementById('focal').value
+                },
+                lighting: {
+                  conditions: document.getElementById('lighting').value
+                },
+                aesthetics: {
+                  color_scheme: document.getElementById('palette').value
+                }
+              });
+              inspector.textContent = JSON.stringify(spec, null, 2);
+            } catch (e) {
+              // Silently ignore if not valid JSON yet
+            }
+          }
+        });
+      }
+    });
+
+    
+
+    // ============ EXPORT TAB (Priority 3) ============
+    let exportHistory = [];
+
+    async function exportToFigma() {
+      document.getElementById('export-status').textContent = 'Preparing Figma export...';
+      document.getElementById('export-status').className = 'status loading';
+
+      try {
+        const historyRes = await fetch('/history?limit=1');
+        const historyData = await historyRes.json();
+        const renders = historyData.renders || [];
+        const res = await fetch('/export/figma', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ renders })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        exportHistory.push({ type: 'figma', timestamp: new Date().toISOString() });
+        document.getElementById('export-status').textContent = '✓ Figma components generated';
+        document.getElementById('export-status').className = 'status success';
+        document.getElementById('export-preview').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+      } catch (e) {
+        document.getElementById('export-status').textContent = `Error: ${e.message}`;
+        document.getElementById('export-status').className = 'status error';
+      }
+    }
+
+    async function exportStandard() {
+      document.getElementById('export-status').textContent = 'Exporting as JSON...';
+      try {
+        const historyRes = await fetch('/history?limit=10');
+        const historyData = await historyRes.json();
+        const renders = historyData.renders || [];
+        const res = await fetch('/export/standard', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ renders })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        exportHistory.push({ type: 'json', timestamp: new Date().toISOString() });
+        document.getElementById('export-status').textContent = '✓ JSON export ready';
+        document.getElementById('export-status').className = 'status success';
+
+        // Trigger download
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `shotweaver-export-${Date.now()}.json`;
+        a.click();
+      } catch (e) {
+        document.getElementById('export-status').textContent = `Error: ${e.message}`;
+        document.getElementById('export-status').className = 'status error';
+      }
+    }
+
+    async function exportTimeline() {
+      document.getElementById('export-status').textContent = 'Exporting timeline...';
+      try {
+        const historyRes = await fetch('/history?limit=5');
+        const historyData = await historyRes.json();
+        const renders = historyData.renders || [];
+        const res = await fetch('/export/timeline', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ renders, frameDuration: 2000 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        exportHistory.push({ type: 'timeline', timestamp: new Date().toISOString() });
+        document.getElementById('export-status').textContent = '✓ Timeline export ready';
+        document.getElementById('export-status').className = 'status success';
+        document.getElementById('export-preview').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+      } catch (e) {
+        document.getElementById('export-status').textContent = `Error: ${e.message}`;
+        document.getElementById('export-status').className = 'status error';
+      }
+    }
+
+    async function downloadLUT() {
+      document.getElementById('export-status').textContent = 'Generating ACES LUT...';
+      try {
+        const grading = {
+          exposure: parseFloat(document.getElementById('hdr-exposure').value),
+          contrast: parseFloat(document.getElementById('hdr-contrast').value),
+          saturation: parseFloat(document.getElementById('hdr-saturation').value)
+        };
+
+        const res = await fetch('/hdr/lut', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ grading })
+        });
+
+        if (!res.ok) throw new Error('LUT generation failed');
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ShotWeaver_ACES.cube';
+        a.click();
+
+        exportHistory.push({ type: 'lut', timestamp: new Date().toISOString() });
+        document.getElementById('export-status').textContent = '✓ LUT downloaded';
+        document.getElementById('export-status').className = 'status success';
+      } catch (e) {
+        document.getElementById('export-status').textContent = `Error: ${e.message}`;
+        document.getElementById('export-status').className = 'status error';
+      }
+    }
+
+    // ============ HDR TAB (Priority 1) ============
+    let hdrCurrentImage = null;
+
+    async function generateHDR() {
+      const intent = document.getElementById('hdr-intent').value;
+      if (!intent) return alert('Enter HDR intent');
+
+      document.getElementById('hdr-status').textContent = 'Generating HDR image...';
+      document.getElementById('hdr-status').className = 'status loading';
+
+      try {
+        const briefRes = await fetch('/brief', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt: intent })
+        });
+        const briefData = await briefRes.json();
+        if (!briefRes.ok) throw new Error(briefData.error);
+
+        const spec = briefData.result?.structured_prompt ? JSON.parse(briefData.result.structured_prompt) : {};
+        const seed = Math.floor(Math.random() * 2147483647);
+        console.log('HDR - briefData:', briefData);
+        console.log('HDR - spec:', spec);
+
+        const hdrGrading = {
+          exposure: parseFloat(document.getElementById('hdr-exposure').value),
+          contrast: parseFloat(document.getElementById('hdr-contrast').value),
+          saturation: parseFloat(document.getElementById('hdr-saturation').value),
+          highlights: parseFloat(document.getElementById('hdr-highlights').value),
+          shadows: parseFloat(document.getElementById('hdr-shadows').value)
+        };
+
+        const res = await fetch('/generate-hdr', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            structured_prompt: spec,
+            seed,
+            hdrGrading
+          })
+        });
+
+        const data = await res.json();
+        console.log('HDR - generate response:', data);
+        if (!res.ok) throw new Error(data.error);
+
+        const imageUrl = data.result?.image_url || '';
+        console.log('HDR - image_url:', imageUrl, 'length:', imageUrl.length);
+        
+        if (!imageUrl) {
+          throw new Error('Server did not return image_url. Response: ' + JSON.stringify(data.result));
+        }
+
+        hdrCurrentImage = data.result;
+        const imgElement = document.getElementById('hdr-canvas');
+        imgElement.innerHTML = `<img src="${imageUrl}" style="max-width: 100%; max-height: 500px; border-radius: 4px;"/>`;
+        document.getElementById('hdr-metadata').textContent = JSON.stringify(data.result.hdrMetadata, null, 2);
+
+        document.getElementById('hdr-status').textContent = '✓ HDR image generated (Rec. 2020, 16-bit)';
+        document.getElementById('hdr-status').className = 'status success';
+      } catch (e) {
+        console.error('HDR generation error:', e);
+        document.getElementById('hdr-status').textContent = `Error: ${e.message}`;
+        document.getElementById('hdr-status').className = 'status error';
+      }
+    }
+
+    function previewHDRGrading() {
+      if (!hdrCurrentImage) return alert('Generate HDR image first');
+      const grading = {
+        exposure: parseFloat(document.getElementById('hdr-exposure').value),
+        contrast: parseFloat(document.getElementById('hdr-contrast').value),
+        saturation: parseFloat(document.getElementById('hdr-saturation').value),
+        highlights: parseFloat(document.getElementById('hdr-highlights').value),
+        shadows: parseFloat(document.getElementById('hdr-shadows').value)
+      };
+      const canvasHolder = document.getElementById('hdr-canvas');
+      const img = canvasHolder.querySelector('img');
+      if (!img) return alert('No HDR image in preview');
+      document.getElementById('hdr-status').textContent = 'Applying grading preview...';
+      document.getElementById('hdr-status').className = 'status loading';
+      gradeImageElement(img, grading).then(dataUrl => {
+        img.src = dataUrl;
+        document.getElementById('hdr-status').textContent = '✓ Grading preview applied (visual only)';
+        document.getElementById('hdr-status').className = 'status success';
+      }).catch(err => {
+        console.error('Grading preview failed', err);
+        document.getElementById('hdr-status').textContent = `Error: ${err.message || err}`;
+        document.getElementById('hdr-status').className = 'status error';
+      });
+    }
+
+    async function applyHDRGrading() {
+      if (!hdrCurrentImage) return alert('Generate HDR image first');
+      const grading = {
+        exposure: parseFloat(document.getElementById('hdr-exposure').value),
+        contrast: parseFloat(document.getElementById('hdr-contrast').value),
+        saturation: parseFloat(document.getElementById('hdr-saturation').value),
+        highlights: parseFloat(document.getElementById('hdr-highlights').value),
+        shadows: parseFloat(document.getElementById('hdr-shadows').value)
+      };
+
+      const canvasHolder = document.getElementById('hdr-canvas');
+      const img = canvasHolder.querySelector('img');
+      if (!img) return alert('No HDR image in preview');
+
+      document.getElementById('hdr-status').textContent = 'Applying HDR grading...';
+      document.getElementById('hdr-status').className = 'status loading';
+      try {
+        const dataUrl = await gradeImageElement(img, grading);
+        // Commit graded image to hdrCurrentImage and UI
+        hdrCurrentImage.image_url = dataUrl;
+        const imgEl = document.getElementById('hdr-canvas').querySelector('img');
+        if (imgEl) imgEl.src = dataUrl;
+        document.getElementById('hdr-metadata').textContent = JSON.stringify({ ...hdrCurrentImage.hdrMetadata, appliedGrading: grading }, null, 2);
+        document.getElementById('hdr-status').textContent = '✓ HDR grading applied';
+        document.getElementById('hdr-status').className = 'status success';
+      } catch (e) {
+        console.error('Apply HDR grading failed', e);
+        document.getElementById('hdr-status').textContent = `Error: ${e.message || e}`;
+        document.getElementById('hdr-status').className = 'status error';
+      }
+    }
+
+    // Helper: Draw image to canvas, apply simple grading, return dataURL
+    function gradeImageElement(img, grading) {
+      return new Promise((resolve, reject) => {
+        try {
+          const tempImg = new Image();
+          // Try to avoid CORS tainting for same-origin or data URLs
+          if (!img.src.startsWith('data:')) tempImg.crossOrigin = 'anonymous';
+          tempImg.onload = () => {
+            try {
+              const w = tempImg.naturalWidth || 1024;
+              const h = tempImg.naturalHeight || 1024;
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(tempImg, 0, 0, w, h);
+              let imageData;
+              try {
+                imageData = ctx.getImageData(0, 0, w, h);
+              } catch (err) {
+                return reject(new Error('Cannot access image pixels due to CORS. Use data URLs or run locally.'));
+              }
+
+              const data = imageData.data;
+              const exposureMultiplier = Math.pow(2, grading.exposure || 0);
+              const contrast = grading.contrast || 1;
+              const saturation = grading.saturation || 1;
+              const highlights = grading.highlights || 0;
+              const shadows = grading.shadows || 0;
+
+              for (let i = 0; i < data.length; i += 4) {
+                // Normalize
+                let r = data[i] / 255;
+                let g = data[i + 1] / 255;
+                let b = data[i + 2] / 255;
+
+                // Exposure
+                r *= exposureMultiplier; g *= exposureMultiplier; b *= exposureMultiplier;
+
+                // Contrast around 0.5
+                r = 0.5 + (r - 0.5) * contrast;
+                g = 0.5 + (g - 0.5) * contrast;
+                b = 0.5 + (b - 0.5) * contrast;
+
+                // Highlights/Shadows
+                const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+                if (lum > 0.6) {
+                  r += highlights * 0.1; g += highlights * 0.1; b += highlights * 0.1;
+                } else if (lum < 0.4) {
+                  r += shadows * 0.1; g += shadows * 0.1; b += shadows * 0.1;
+                }
+
+                // Saturation
+                const l = 0.3 * r + 0.59 * g + 0.11 * b;
+                r = l + (r - l) * saturation;
+                g = l + (g - l) * saturation;
+                b = l + (b - l) * saturation;
+
+                // Clamp and write back
+                data[i] = Math.max(0, Math.min(255, Math.round(r * 255)));
+                data[i + 1] = Math.max(0, Math.min(255, Math.round(g * 255)));
+                data[i + 2] = Math.max(0, Math.min(255, Math.round(b * 255)));
+              }
+
+              ctx.putImageData(imageData, 0, 0);
+              const out = canvas.toDataURL('image/png');
+              resolve(out);
+            } catch (e) {
+              reject(e);
+            }
+          };
+          tempImg.onerror = (e) => reject(new Error('Failed to load image for grading'));
+          tempImg.src = img.src;
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

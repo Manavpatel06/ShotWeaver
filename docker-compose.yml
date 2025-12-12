@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  shotweaver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - BRIA_API_TOKEN=${BRIA_API_TOKEN}
+      - BRIA_BASE_URL=https://engine.prod.bria-api.com/v2
+      - LOG_LEVEL=info
+      - HISTORY_LIMIT=500
+      - CACHE_ENABLED=true
+      - BATCH_CONCURRENCY=3
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

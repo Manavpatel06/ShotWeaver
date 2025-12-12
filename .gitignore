@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Environment variables (NEVER push these)
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Build & dist
+dist/
+build/
+*.log
+logs/
+
+# Data & database
+data/
+*.db
+*.sqlite
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Testing
+.test-results/
+coverage/
+.nyc_output/
+
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
