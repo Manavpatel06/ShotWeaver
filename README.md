@@ -1,4 +1,4 @@
-# ShotWeaver v0.3.0
+# ShotWeaver
 
 JSON-native, production-ready visual generation system built on Bria's FIBO model.
 
